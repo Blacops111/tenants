@@ -1,0 +1,36 @@
+name: homes_on_phone
+description: "Tenant-Landlord Management System Mobile App"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Firebase
+  firebase_core: ^2.15.1
+  firebase_auth: ^4.7.3
+  firebase_messaging: ^14.6.5
+
+  # HTTP client
+  http: ^1.1.0
+
+  # State management
+  provider: ^6.0.5
+
+  # Local storage
+  shared_preferences: ^2.2.0
+
+  # UI components
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
