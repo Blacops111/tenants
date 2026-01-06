@@ -31,15 +31,14 @@ class RentProvider with ChangeNotifier {
 
     try {
       final rentPayment = await _rentService.getRentPayment(token, tenancyId, paymentId);
+      _isLoading = false;
+      notifyListeners();
       return rentPayment;
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<RentPaymentModel> createRentPayment(String token, String tenancyId, double amount, DateTime dueDate, String status, String? paymentMethod, String? transactionId) async {
@@ -49,15 +48,14 @@ class RentProvider with ChangeNotifier {
     try {
       final rentPayment = await _rentService.createRentPayment(token, tenancyId, amount, dueDate, status, paymentMethod, transactionId);
       _rentPayments.add(rentPayment);
+      _isLoading = false;
+      notifyListeners();
       return rentPayment;
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<RentPaymentModel> updateRentPayment(String token, String tenancyId, String paymentId, double amount, DateTime dueDate, DateTime? paidDate, String status, String? paymentMethod, String? transactionId) async {
@@ -88,13 +86,12 @@ class RentProvider with ChangeNotifier {
     try {
       await _rentService.deleteRentPayment(token, tenancyId, paymentId);
       _rentPayments.removeWhere((r) => r.id == paymentId);
+      _isLoading = false;
+      notifyListeners();
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 }

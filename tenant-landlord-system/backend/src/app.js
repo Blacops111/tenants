@@ -3,6 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const admin = require('firebase-admin');
+const errorHandler = require('./middlewares/error_handler');
 
 // Initialize Firebase Admin
 const serviceAccount = require('../config/firebase-service-account.json'); // You'll need to add this file
@@ -32,7 +33,11 @@ app.use(express.urlencoded({ extended: true }));
 
 // Routes
 app.use('/api/v1/auth', require('./routes/auth'));
-// Add other routes here as implemented
+app.use('/api/v1/properties', require('./routes/property'));
+app.use('/api/v1/units', require('./routes/unit'));
+app.use('/api/v1/tenancies', require('./routes/tenancy'));
+app.use('/api/v1/rent', require('./routes/rent'));
+app.use('/api/v1/issues', require('./routes/issue'));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -40,10 +45,7 @@ app.get('/health', (req, res) => {
 });
 
 // Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ error: 'Something went wrong!' });
-});
+app.use(errorHandler);
 
 // 404 handler
 app.use('*', (req, res) => {

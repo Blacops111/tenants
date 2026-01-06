@@ -1,19 +1,64 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../../config/database');
 
-const propertySchema = new mongoose.Schema({
-  landlordId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  name: { type: String, required: true },
-  address: { type: String, required: true },
-  totalUnits: { type: Number, required: true, default: 0 },
-  createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date, default: Date.now },
-  isActive: { type: Boolean, default: true },
-  deletedAt: { type: Date, default: null } // Soft delete
+const Property = sequelize.define('Property', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
+  landlordId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: 'users',
+      key: 'id'
+    }
+  },
+  name: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  address: {
+    type: DataTypes.TEXT,
+    allowNull: false
+  },
+  totalUnits: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0
+  },
+  isActive: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: true
+  },
+  deletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  createdAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
+  },
+  updatedAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
+  }
+}, {
+  tableName: 'properties',
+  paranoid: true, // Enable soft deletes
+  hooks: {
+    beforeUpdate: (property) => {
+      property.updatedAt = new Date();
+    }
+  }
 });
 
-propertySchema.pre('save', function(next) {
-  this.updatedAt = Date.now();
-  next();
-});
+// Define associations
+Property.associate = (models) => {
+  Property.belongsTo(models.User, { foreignKey: 'landlordId', as: 'landlord' });
+  Property.hasMany(models.Unit, { foreignKey: 'propertyId', as: 'units' });
+  Property.hasMany(models.Issue, { foreignKey: 'propertyId', as: 'issues' });
+};
 
-module.exports = mongoose.model('Property', propertySchema);
+module.exports = Property;

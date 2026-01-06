@@ -1,4 +1,5 @@
 const winston = require('winston');
+const AuditLog = require('../models/AuditLog');
 
 const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
@@ -26,4 +27,23 @@ if (process.env.NODE_ENV !== 'production') {
   }));
 }
 
-module.exports = logger;
+// Function to create an audit log entry
+const createAuditLog = async (userId, action, details = {}, propertyId = null) => {
+  try {
+    const auditLog = new AuditLog({
+      userId,
+      propertyId,
+      action,
+      details,
+    });
+    await auditLog.save();
+    logger.info(`Audit log created: ${action} by user ${userId}`);
+  } catch (error) {
+    logger.error('Error creating audit log:', error);
+  }
+};
+
+module.exports = {
+  logger,
+  createAuditLog,
+};

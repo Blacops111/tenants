@@ -1,20 +1,60 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../../config/database');
 
-const userSchema = new mongoose.Schema({
-  email: { type: String, required: true, unique: true },
-  role: { type: String, enum: ['Tenant', 'Landlord', 'Caretaker', 'Admin'], required: true },
-  firebaseUid: { type: String, required: true, unique: true },
-  name: { type: String, required: true },
-  phone: { type: String },
-  createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date, default: Date.now },
-  isActive: { type: Boolean, default: true },
-  deletedAt: { type: Date, default: null } // Soft delete
+const User = sequelize.define('User', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
+  email: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    unique: true,
+    validate: {
+      isEmail: true
+    }
+  },
+  role: {
+    type: DataTypes.ENUM('Tenant', 'Landlord', 'Caretaker', 'Admin'),
+    allowNull: false
+  },
+  firebaseUid: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    unique: true
+  },
+  name: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  phone: {
+    type: DataTypes.STRING
+  },
+  isActive: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: true
+  },
+  deletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  createdAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
+  },
+  updatedAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
+  }
+}, {
+  tableName: 'users',
+  paranoid: true, // Enable soft deletes
+  hooks: {
+    beforeUpdate: (user) => {
+      user.updatedAt = new Date();
+    }
+  }
 });
 
-userSchema.pre('save', function(next) {
-  this.updatedAt = Date.now();
-  next();
-});
-
-module.exports = mongoose.model('User', userSchema);
+module.exports = User;

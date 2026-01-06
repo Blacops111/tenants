@@ -31,15 +31,14 @@ class TenancyProvider with ChangeNotifier {
 
     try {
       final tenancy = await _tenancyService.getTenancy(token, tenancyId);
+      _isLoading = false;
+      notifyListeners();
       return tenancy;
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<TenancyModel> createTenancy(String token, String unitId, String tenantId, DateTime startDate, DateTime? endDate, double rentAmount, String status) async {
@@ -49,15 +48,14 @@ class TenancyProvider with ChangeNotifier {
     try {
       final tenancy = await _tenancyService.createTenancy(token, unitId, tenantId, startDate, endDate, rentAmount, status);
       _tenancies.add(tenancy);
+      _isLoading = false;
+      notifyListeners();
       return tenancy;
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<TenancyModel> updateTenancy(String token, String tenancyId, String unitId, String tenantId, DateTime startDate, DateTime? endDate, double rentAmount, String status) async {
@@ -70,15 +68,14 @@ class TenancyProvider with ChangeNotifier {
       if (index != -1) {
         _tenancies[index] = tenancy;
       }
+      _isLoading = false;
+      notifyListeners();
       return tenancy;
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<void> deleteTenancy(String token, String tenancyId) async {
@@ -88,13 +85,12 @@ class TenancyProvider with ChangeNotifier {
     try {
       await _tenancyService.deleteTenancy(token, tenancyId);
       _tenancies.removeWhere((t) => t.id == tenancyId);
+      _isLoading = false;
+      notifyListeners();
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 }

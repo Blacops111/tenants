@@ -49,15 +49,14 @@ class UnitProvider with ChangeNotifier {
     try {
       final unit = await _unitService.createUnit(token, propertyId, unitNumber, status);
       _units.add(unit);
+      _isLoading = false;
+      notifyListeners();
       return unit;
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<UnitModel> updateUnit(String token, String propertyId, String unitId, String unitNumber, String status) async {
@@ -70,15 +69,14 @@ class UnitProvider with ChangeNotifier {
       if (index != -1) {
         _units[index] = unit;
       }
+      _isLoading = false;
+      notifyListeners();
       return unit;
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<void> deleteUnit(String token, String propertyId, String unitId) async {
@@ -88,13 +86,12 @@ class UnitProvider with ChangeNotifier {
     try {
       await _unitService.deleteUnit(token, propertyId, unitId);
       _units.removeWhere((u) => u.id == unitId);
+      _isLoading = false;
+      notifyListeners();
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 }

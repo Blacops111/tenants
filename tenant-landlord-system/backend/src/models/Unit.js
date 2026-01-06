@@ -1,18 +1,60 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../../config/database');
 
-const unitSchema = new mongoose.Schema({
-  propertyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Property', required: true },
-  unitNumber: { type: String, required: true },
-  status: { type: String, enum: ['Occupied', 'Vacant'], default: 'Vacant' },
-  createdAt: { type: Date, default: Date.now },
-  updatedAt: { type: Date, default: Date.now },
-  isActive: { type: Boolean, default: true },
-  deletedAt: { type: Date, default: null } // Soft delete
+const Unit = sequelize.define('Unit', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true
+  },
+  propertyId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: 'properties',
+      key: 'id'
+    }
+  },
+  unitNumber: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  status: {
+    type: DataTypes.ENUM('Occupied', 'Vacant'),
+    defaultValue: 'Vacant'
+  },
+  isActive: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: true
+  },
+  deletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true
+  },
+  createdAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
+  },
+  updatedAt: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
+  }
+}, {
+  tableName: 'units',
+  paranoid: true, // Enable soft deletes
+  hooks: {
+    beforeUpdate: (unit) => {
+      unit.updatedAt = new Date();
+    }
+  }
 });
 
-unitSchema.pre('save', function(next) {
-  this.updatedAt = Date.now();
-  next();
-});
+// Define associations
+Unit.associate = (models) => {
+  Unit.belongsTo(models.Property, { foreignKey: 'propertyId', as: 'property' });
+  Unit.hasMany(models.Tenancy, { foreignKey: 'unitId', as: 'tenancies' });
+  Unit.hasMany(models.Issue, { foreignKey: 'unitId', as: 'issues' });
+  Unit.hasMany(models.RentPayment, { foreignKey: 'unitId', as: 'rentPayments' });
+};
 
-module.exports = mongoose.model('Unit', unitSchema);
+module.exports = Unit;

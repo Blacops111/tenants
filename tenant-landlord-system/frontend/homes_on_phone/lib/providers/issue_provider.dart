@@ -19,10 +19,10 @@ class IssueProvider with ChangeNotifier {
       _issues = await _issueService.getIssues(token, propertyId);
     } catch (e) {
       rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<IssueModel> getIssue(String token, String propertyId, String issueId) async {
@@ -37,9 +37,6 @@ class IssueProvider with ChangeNotifier {
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<IssueModel> createIssue(String token, String propertyId, String unitId, String tenantId, String title, String description, String status, String priority, List<String> images) async {
@@ -55,9 +52,6 @@ class IssueProvider with ChangeNotifier {
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<IssueModel> updateIssue(String token, String propertyId, String issueId, String unitId, String tenantId, String title, String description, String status, String priority, List<String> images) async {
@@ -76,9 +70,6 @@ class IssueProvider with ChangeNotifier {
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<void> deleteIssue(String token, String propertyId, String issueId) async {
@@ -92,9 +83,9 @@ class IssueProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 }

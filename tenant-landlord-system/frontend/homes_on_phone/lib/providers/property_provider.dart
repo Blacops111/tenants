@@ -20,10 +20,10 @@ class PropertyProvider with ChangeNotifier {
     } catch (e) {
       // Handle error, e.g., set an error message
       rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<PropertyModel> getProperty(String token, String propertyId) async {
@@ -38,9 +38,6 @@ class PropertyProvider with ChangeNotifier {
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<PropertyModel> createProperty(String token, String name, String address, int totalUnits) async {
@@ -56,9 +53,6 @@ class PropertyProvider with ChangeNotifier {
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<PropertyModel> updateProperty(String token, String propertyId, String name, String address, int totalUnits) async {
@@ -77,9 +71,6 @@ class PropertyProvider with ChangeNotifier {
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<void> deleteProperty(String token, String propertyId) async {
@@ -93,9 +84,9 @@ class PropertyProvider with ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 }

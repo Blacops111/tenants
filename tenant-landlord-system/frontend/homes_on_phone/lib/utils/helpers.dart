@@ -44,4 +44,8 @@ class Helpers {
     }
     return phone;
   }
+
+  static DateFormat dateFormat(String pattern) {
+    return DateFormat(pattern);
+  }
 }
