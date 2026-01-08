@@ -20,7 +20,7 @@ class TenantCard extends StatelessWidget {
           child: Row(
             children: [
               CircleAvatar(
-                child: Text((tenant.name?[0] ?? '?').toUpperCase()),
+                child: Text((tenant.name ?? 'U')[0].toUpperCase()),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -33,7 +33,7 @@ class TenantCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      tenant.email ?? 'No email',
+                      tenant.email,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 4),

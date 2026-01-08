@@ -4,6 +4,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/issue_service.dart';
 import '../../models/issue_model.dart';
 import 'issue_detail_screen.dart';
+import 'add_issue_screen.dart';
 
 class IssueListScreen extends StatefulWidget {
   final String propertyId;
@@ -29,17 +30,21 @@ class _IssueListScreenState extends State<IssueListScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     try {
       final issues = await _issueService.getIssues(authProvider.token!, widget.propertyId);
-      setState(() {
-        _issues = issues;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _issues = issues;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error loading issues: $e')),
-      );
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading issues: $e')),
+        );
+      }
     }
   }
 
@@ -72,8 +77,15 @@ class _IssueListScreenState extends State<IssueListScreen> {
                   },
                 ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          // TODO: Navigate to add issue screen
+        onPressed: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => AddIssueScreen(propertyId: widget.propertyId),
+            ),
+          );
+          // Refresh the list after returning from add issue screen
+          _loadIssues();
         },
         child: const Icon(Icons.add),
       ),

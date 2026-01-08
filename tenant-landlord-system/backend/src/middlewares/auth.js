@@ -1,6 +1,6 @@
 const admin = require('firebase-admin');
 const User = require('../models/User');
-const AuditLog = require('../models/AuditLog');
+const AuditLog = require('../models/AuditLogSequelize');
 
 const authenticate = async (req, res, next) => {
   try {
@@ -13,7 +13,7 @@ const authenticate = async (req, res, next) => {
     req.user = decodedToken;
 
     // Get user from DB
-    const user = await User.findOne({ firebaseUid: decodedToken.uid, isActive: true });
+    const user = await User.findOne({ where: { firebaseUid: decodedToken.uid, isActive: true } });
     if (!user) {
       return res.status(401).json({ error: 'User not found' });
     }
@@ -49,7 +49,7 @@ const apartmentIsolation = async (req, res, next) => {
 
     if (user.role === 'Landlord') {
       const Property = require('../models/Property');
-      const property = await Property.findOne({ _id: propertyId, landlordId: user._id, isActive: true });
+      const property = await Property.findOne({ id: propertyId, landlordId: user.id, isActive: true });
       if (!property) {
         return res.status(403).json({ error: 'Access denied to this property' });
       }
@@ -59,7 +59,7 @@ const apartmentIsolation = async (req, res, next) => {
     } else if (user.role === 'Tenant') {
       // Tenants can only access their own tenancy data
       const Tenancy = require('../models/Tenancy');
-      const tenancy = await Tenancy.findOne({ tenantId: user._id, isActive: true });
+      const tenancy = await Tenancy.findOne({ where: { tenantId: user.id, isActive: true } });
       if (!tenancy) {
         return res.status(403).json({ error: 'No active tenancy found' });
       }
@@ -79,7 +79,7 @@ const auditLog = (action) => {
     res.send = function(data) {
       if (res.statusCode >= 200 && res.statusCode < 300) {
         AuditLog.create({
-          userId: req.userDoc._id,
+          userId: req.userDoc.id,
           propertyId: req.params.propertyId || req.body.propertyId,
           action,
           details: { method: req.method, url: req.url, body: req.body }

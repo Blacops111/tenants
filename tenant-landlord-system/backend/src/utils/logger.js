@@ -1,5 +1,5 @@
 const winston = require('winston');
-const AuditLog = require('../models/AuditLog');
+const { AuditLog } = require('../models');
 
 const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
@@ -30,13 +30,13 @@ if (process.env.NODE_ENV !== 'production') {
 // Function to create an audit log entry
 const createAuditLog = async (userId, action, details = {}, propertyId = null) => {
   try {
-    const auditLog = new AuditLog({
+    await AuditLog.create({
       userId,
       propertyId,
       action,
-      details,
+      details: JSON.stringify(details), // Sequelize stores as JSON
+      timestamp: new Date(),
     });
-    await auditLog.save();
     logger.info(`Audit log created: ${action} by user ${userId}`);
   } catch (error) {
     logger.error('Error creating audit log:', error);

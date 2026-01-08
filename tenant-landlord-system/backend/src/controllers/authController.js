@@ -60,6 +60,30 @@ class AuthController {
       res.status(400).json({ error: error.message });
     }
   }
+
+  async verify(req, res) {
+    try {
+      const token = req.headers.authorization?.split(' ')[1];
+      if (!token) {
+        return res.status(401).json({ error: 'No token provided' });
+      }
+
+      const firebaseUser = await authService.verifyToken(token);
+      const user = await authService.getOrCreateUser(firebaseUser);
+
+      res.json({
+        user: {
+          id: user._id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+        },
+      });
+    } catch (error) {
+      logger.error('Token verification error:', error);
+      res.status(401).json({ error: 'Invalid token' });
+    }
+  }
 }
 
 module.exports = new AuthController();

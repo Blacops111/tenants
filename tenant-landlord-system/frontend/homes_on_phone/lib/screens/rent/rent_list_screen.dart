@@ -29,17 +29,21 @@ class _RentListScreenState extends State<RentListScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     try {
       final rentPayments = await _rentService.getRentPayments(authProvider.token!, widget.tenancyId);
-      setState(() {
-        _rentPayments = rentPayments;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _rentPayments = rentPayments;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error loading rent payments: $e')),
-      );
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading rent payments: $e')),
+        );
+      }
     }
   }
 

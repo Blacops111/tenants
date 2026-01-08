@@ -37,12 +37,13 @@ class TenancyController {
       const tenancy = await tenancyService.createTenancy({
         tenantId,
         unitId,
-        startDate,
-        endDate,
-        rentAmount,
-        depositAmount,
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        rentAmount: parseFloat(rentAmount),
+        depositAmount: depositAmount ? parseFloat(depositAmount) : null,
         terms
       }, userId, role);
+
       res.status(201).json({ tenancy });
     } catch (error) {
       logger.error('Error in createTenancy:', error);
@@ -57,10 +58,10 @@ class TenancyController {
       const { userId, role } = req.user;
 
       const updateData = {};
-      if (startDate !== undefined) updateData.startDate = startDate;
-      if (endDate !== undefined) updateData.endDate = endDate;
-      if (rentAmount !== undefined) updateData.rentAmount = rentAmount;
-      if (depositAmount !== undefined) updateData.depositAmount = depositAmount;
+      if (startDate) updateData.startDate = new Date(startDate);
+      if (endDate) updateData.endDate = new Date(endDate);
+      if (rentAmount !== undefined) updateData.rentAmount = parseFloat(rentAmount);
+      if (depositAmount !== undefined) updateData.depositAmount = parseFloat(depositAmount);
       if (terms !== undefined) updateData.terms = terms;
       if (status !== undefined) updateData.status = status;
 

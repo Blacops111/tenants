@@ -1,36 +1,48 @@
-const RentPayment = require('../models/RentPayment');
+const models = require('../models');
+const { Op } = require('sequelize');
 const logger = require('../utils/logger');
 
 class RentService {
   async getRentPayments(userId, userRole) {
     try {
-      let query = { isActive: true };
+      let whereClause = { isActive: true };
 
       if (userRole === 'Tenant') {
         // Get rent payments for tenant's tenancies
-        const tenancies = await require('../models/Tenancy').find({ tenantId: userId, isActive: true });
-        const tenancyIds = tenancies.map(t => t._id);
-        query.tenancyId = { $in: tenancyIds };
+        const tenancies = await models.Tenancy.findAll({ where: { tenantId: userId, isActive: true } });
+        const tenancyIds = tenancies.map(t => t.id);
+        whereClause.tenancyId = { [Op.in]: tenancyIds };
       } else if (userRole === 'Landlord') {
         // Get rent payments for landlord's properties
-        const properties = await require('../models/Property').find({ landlordId: userId });
-        const propertyIds = properties.map(p => p._id);
-        const units = await require('../models/Unit').find({ propertyId: { $in: propertyIds } });
-        const unitIds = units.map(u => u._id);
-        const tenancies = await require('../models/Tenancy').find({ unitId: { $in: unitIds }, isActive: true });
-        const tenancyIds = tenancies.map(t => t._id);
-        query.tenancyId = { $in: tenancyIds };
+        const properties = await models.Property.findAll({ where: { landlordId: userId } });
+        const propertyIds = properties.map(p => p.id);
+        const units = await models.Unit.findAll({ where: { propertyId: { [Op.in]: propertyIds } } });
+        const unitIds = units.map(u => u.id);
+        const tenancies = await models.Tenancy.findAll({ where: { unitId: { [Op.in]: unitIds }, isActive: true } });
+        const tenancyIds = tenancies.map(t => t.id);
+        whereClause.tenancyId = { [Op.in]: tenancyIds };
       }
 
-      const rentPayments = await RentPayment.find(query)
-        .populate({
-          path: 'tenancyId',
-          populate: [
-            { path: 'tenantId', select: 'name email' },
-            { path: 'unitId', populate: { path: 'propertyId', select: 'name address' } }
-          ]
-        })
-        .sort({ dueDate: -1 });
+      const rentPayments = await models.RentPayment.findAll({
+        where: whereClause,
+        include: [
+          {
+            model: models.Tenancy,
+            as: 'tenancy',
+            include: [
+              { model: models.User, as: 'tenant', attributes: ['name', 'email'] },
+              {
+                model: models.Unit,
+                as: 'unit',
+                include: [
+                  { model: models.Property, as: 'property', attributes: ['name', 'address'] }
+                ]
+              }
+            ]
+          }
+        ],
+        order: [['dueDate', 'DESC']]
+      });
       return rentPayments;
     } catch (error) {
       logger.error('Error getting rent payments:', error);
@@ -40,23 +52,33 @@ class RentService {
 
   async getRentPayment(rentPaymentId, userId, userRole) {
     try {
-      const rentPayment = await RentPayment.findById(rentPaymentId)
-        .populate({
-          path: 'tenancyId',
-          populate: [
-            { path: 'tenantId', select: 'name email' },
-            { path: 'unitId', populate: { path: 'propertyId', select: 'name address landlordId' } }
-          ]
-        });
+      const rentPayment = await models.RentPayment.findByPk(rentPaymentId, {
+        include: [
+          {
+            model: models.Tenancy,
+            as: 'tenancy',
+            include: [
+              { model: models.User, as: 'tenant', attributes: ['name', 'email'] },
+              {
+                model: models.Unit,
+                as: 'unit',
+                include: [
+                  { model: models.Property, as: 'property', attributes: ['name', 'address', 'landlordId'] }
+                ]
+              }
+            ]
+          }
+        ]
+      });
 
       if (!rentPayment) {
         throw new Error('Rent payment not found');
       }
 
       // Check permissions
-      if (userRole === 'Tenant' && rentPayment.tenancyId.tenantId._id.toString() !== userId) {
+      if (userRole === 'Tenant' && rentPayment.tenancy.tenant.id.toString() !== userId) {
         throw new Error('Access denied');
-      } else if (userRole === 'Landlord' && rentPayment.tenancyId.unitId.propertyId.landlordId.toString() !== userId) {
+      } else if (userRole === 'Landlord' && rentPayment.tenancy.unit.property.landlordId.toString() !== userId) {
         throw new Error('Access denied');
       }
 
@@ -100,12 +122,22 @@ class RentService {
 
   async updateRentPayment(rentPaymentId, updateData, userId, userRole) {
     try {
-      const rentPayment = await RentPayment.findById(rentPaymentId).populate({
-        path: 'tenancyId',
-        populate: {
-          path: 'unitId',
-          populate: { path: 'propertyId' }
-        }
+      const rentPayment = await models.RentPayment.findByPk(rentPaymentId, {
+        include: [
+          {
+            model: models.Tenancy,
+            as: 'tenancy',
+            include: [
+              {
+                model: models.Unit,
+                as: 'unit',
+                include: [
+                  { model: models.Property, as: 'property' }
+                ]
+              }
+            ]
+          }
+        ]
       });
 
       if (!rentPayment) {
@@ -113,17 +145,18 @@ class RentService {
       }
 
       // Check permissions
-      if (userRole === 'Tenant' && rentPayment.tenancyId.tenantId.toString() !== userId) {
+      if (userRole === 'Tenant' && rentPayment.tenancy.tenantId.toString() !== userId) {
         throw new Error('Access denied');
-      } else if (userRole === 'Landlord' && rentPayment.tenancyId.unitId.propertyId.landlordId.toString() !== userId) {
+      } else if (userRole === 'Landlord' && rentPayment.tenancy.unit.property.landlordId.toString() !== userId) {
         throw new Error('Access denied');
       }
 
-      const updatedRentPayment = await RentPayment.findByIdAndUpdate(
-        rentPaymentId,
+      const [affectedRows] = await models.RentPayment.update(
         { ...updateData, updatedAt: new Date() },
-        { new: true }
+        { where: { id: rentPaymentId }, returning: true }
       );
+
+      const updatedRentPayment = await models.RentPayment.findByPk(rentPaymentId);
 
       logger.info(`Rent payment updated: ${rentPaymentId} by ${userId}`);
       return updatedRentPayment;
@@ -135,12 +168,22 @@ class RentService {
 
   async deleteRentPayment(rentPaymentId, userId, userRole) {
     try {
-      const rentPayment = await RentPayment.findById(rentPaymentId).populate({
-        path: 'tenancyId',
-        populate: {
-          path: 'unitId',
-          populate: { path: 'propertyId' }
-        }
+      const rentPayment = await models.RentPayment.findByPk(rentPaymentId, {
+        include: [
+          {
+            model: models.Tenancy,
+            as: 'tenancy',
+            include: [
+              {
+                model: models.Unit,
+                as: 'unit',
+                include: [
+                  { model: models.Property, as: 'property' }
+                ]
+              }
+            ]
+          }
+        ]
       });
 
       if (!rentPayment) {
@@ -148,12 +191,15 @@ class RentService {
       }
 
       // Check permissions
-      if (userRole === 'Landlord' && rentPayment.tenancyId.unitId.propertyId.landlordId.toString() !== userId) {
+      if (userRole === 'Landlord' && rentPayment.tenancy.unit.property.landlordId.toString() !== userId) {
         throw new Error('Access denied');
       }
 
       // Soft delete
-      await RentPayment.findByIdAndUpdate(rentPaymentId, { isActive: false, deletedAt: new Date() });
+      await models.RentPayment.update(
+        { isActive: false, deletedAt: new Date() },
+        { where: { id: rentPaymentId } }
+      );
 
       logger.info(`Rent payment deleted: ${rentPaymentId} by ${userId}`);
       return { message: 'Rent payment deleted successfully' };

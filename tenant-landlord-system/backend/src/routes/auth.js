@@ -5,7 +5,9 @@ const { authenticate, authorize, auditLog } = require('../middlewares/auth');
 
 // Public routes
 router.post('/login', authController.login);
+router.get('/verify', authController.verify);
 router.post('/logout', authenticate, authController.logout);
+router.get('/user/:id', authenticate, authController.getUser);
 
 // Admin only routes
 router.put('/role', authenticate, authorize(['Admin']), auditLog('UPDATE_USER_ROLE'), authController.updateRole);

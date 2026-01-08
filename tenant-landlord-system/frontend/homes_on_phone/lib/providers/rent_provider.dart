@@ -68,15 +68,14 @@ class RentProvider with ChangeNotifier {
       if (index != -1) {
         _rentPayments[index] = rentPayment;
       }
+      _isLoading = false;
+      notifyListeners();
       return rentPayment;
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<void> deleteRentPayment(String token, String tenancyId, String paymentId) async {

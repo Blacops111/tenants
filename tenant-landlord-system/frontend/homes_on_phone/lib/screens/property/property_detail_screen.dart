@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/property_model.dart';
+import '../unit/unit_list_screen.dart';
 
 class PropertyDetailScreen extends StatelessWidget {
   final PropertyModel property;
@@ -25,7 +26,12 @@ class PropertyDetailScreen extends StatelessWidget {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
-                // TODO: Navigate to units screen for this property
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => UnitListScreen(propertyId: property.id),
+                  ),
+                );
               },
               child: const Text('View Units'),
             ),

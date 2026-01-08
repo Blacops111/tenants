@@ -1,29 +1,51 @@
-const Tenancy = require('../models/Tenancy');
+const { Op } = require('sequelize');
+const models = require('../models');
 const logger = require('../utils/logger');
 
 class TenancyService {
+
   async getTenancies(userId, userRole) {
     try {
-      let query = { isActive: true };
+      const where = { isActive: true };
 
       if (userRole === 'Tenant') {
-        query.tenantId = userId;
-      } else if (userRole === 'Landlord') {
-        // Get tenancies for landlord's properties
-        const properties = await require('../models/Property').find({ landlordId: userId });
-        const propertyIds = properties.map(p => p._id);
-        const units = await require('../models/Unit').find({ propertyId: { $in: propertyIds } });
-        const unitIds = units.map(u => u._id);
-        query.unitId = { $in: unitIds };
+        where.tenantId = userId;
       }
 
-      const tenancies = await Tenancy.find(query)
-        .populate('tenantId', 'name email')
-        .populate({
-          path: 'unitId',
-          populate: { path: 'propertyId', select: 'name address' }
+      if (userRole === 'Landlord') {
+        // Get landlord properties
+        const properties = await models.Property.findAll({
+          where: { landlordId: userId },
+          attributes: ['id']
         });
-      return tenancies;
+
+        const propertyIds = properties.map(p => p.id);
+
+        // Get units under those properties
+        const units = await models.Unit.findAll({
+          where: { propertyId: { [Op.in]: propertyIds } },
+          attributes: ['id']
+        });
+
+        const unitIds = units.map(u => u.id);
+        where.unitId = { [Op.in]: unitIds };
+      }
+
+      return await models.Tenancy.findAll({
+        where,
+        include: [
+          { model: models.User, as: 'tenant', attributes: ['id', 'name', 'email'] },
+          {
+            model: models.Unit,
+            include: [
+              {
+                model: models.Property,
+                attributes: ['id', 'name', 'address']
+              }
+            ]
+          }
+        ]
+      });
     } catch (error) {
       logger.error('Error getting tenancies:', error);
       throw error;
@@ -32,21 +54,32 @@ class TenancyService {
 
   async getTenancy(tenancyId, userId, userRole) {
     try {
-      const tenancy = await Tenancy.findById(tenancyId)
-        .populate('tenantId', 'name email')
-        .populate({
-          path: 'unitId',
-          populate: { path: 'propertyId', select: 'name address landlordId' }
-        });
+      const tenancy = await models.Tenancy.findByPk(tenancyId, {
+        include: [
+          { model: models.User, as: 'tenant', attributes: ['id', 'name', 'email'] },
+          {
+            model: models.Unit,
+            include: [
+              {
+                model: models.Property,
+                attributes: ['id', 'name', 'address', 'landlordId']
+              }
+            ]
+          }
+        ]
+      });
 
-      if (!tenancy) {
-        throw new Error('Tenancy not found');
+      if (!tenancy) throw new Error('Tenancy not found');
+
+      // Permissions
+      if (userRole === 'Tenant' && tenancy.tenantId !== userId) {
+        throw new Error('Access denied');
       }
 
-      // Check permissions
-      if (userRole === 'Tenant' && tenancy.tenantId._id.toString() !== userId) {
-        throw new Error('Access denied');
-      } else if (userRole === 'Landlord' && tenancy.unitId.propertyId.landlordId.toString() !== userId) {
+      if (
+        userRole === 'Landlord' &&
+        tenancy.Unit.Property.landlordId !== userId
+      ) {
         throw new Error('Access denied');
       }
 
@@ -57,34 +90,34 @@ class TenancyService {
     }
   }
 
-  async createTenancy(tenancyData, userId, userRole) {
+  async createTenancy(data, userId, userRole) {
     try {
-      if (userRole !== 'Landlord' && userRole !== 'Admin') {
+      if (!['Landlord', 'Admin'].includes(userRole)) {
         throw new Error('Only landlords and admins can create tenancies');
       }
 
-      // Verify unit exists and belongs to landlord
-      const unit = await require('../models/Unit').findById(tenancyData.unitId).populate('propertyId');
-      if (!unit) {
-        throw new Error('Unit not found');
-      }
+      const unit = await Unit.findByPk(data.unitId, {
+        include: [Property]
+      });
 
-      if (userRole === 'Landlord' && unit.propertyId.landlordId.toString() !== userId) {
+      if (!unit) throw new Error('Unit not found');
+
+      if (
+        userRole === 'Landlord' &&
+        unit.Property.landlordId !== userId
+      ) {
         throw new Error('Access denied');
       }
 
-      // Check if unit is already occupied
       if (unit.isOccupied) {
         throw new Error('Unit is already occupied');
       }
 
-      const tenancy = new Tenancy(tenancyData);
-      await tenancy.save();
+      const tenancy = await Tenancy.create(data);
 
-      // Mark unit as occupied
-      await require('../models/Unit').findByIdAndUpdate(unit._id, { isOccupied: true });
+      await unit.update({ isOccupied: true });
 
-      logger.info(`Tenancy created: ${tenancy._id} by ${userId}`);
+      logger.info(`Tenancy created: ${tenancy.id} by ${userId}`);
       return tenancy;
     } catch (error) {
       logger.error('Error creating tenancy:', error);
@@ -94,30 +127,32 @@ class TenancyService {
 
   async updateTenancy(tenancyId, updateData, userId, userRole) {
     try {
-      const tenancy = await Tenancy.findById(tenancyId).populate({
-        path: 'unitId',
-        populate: { path: 'propertyId' }
+      const tenancy = await models.Tenancy.findByPk(tenancyId, {
+        include: [
+          {
+            model: models.Unit,
+            include: [models.Property]
+          }
+        ]
       });
 
-      if (!tenancy) {
-        throw new Error('Tenancy not found');
-      }
+      if (!tenancy) throw new Error('Tenancy not found');
 
-      // Check permissions
-      if (userRole === 'Tenant' && tenancy.tenantId.toString() !== userId) {
-        throw new Error('Access denied');
-      } else if (userRole === 'Landlord' && tenancy.unitId.propertyId.landlordId.toString() !== userId) {
+      if (userRole === 'Tenant' && tenancy.tenantId !== userId) {
         throw new Error('Access denied');
       }
 
-      const updatedTenancy = await Tenancy.findByIdAndUpdate(
-        tenancyId,
-        { ...updateData, updatedAt: new Date() },
-        { new: true }
-      );
+      if (
+        userRole === 'Landlord' &&
+        tenancy.Unit.Property.landlordId !== userId
+      ) {
+        throw new Error('Access denied');
+      }
+
+      await tenancy.update(updateData);
 
       logger.info(`Tenancy updated: ${tenancyId} by ${userId}`);
-      return updatedTenancy;
+      return tenancy;
     } catch (error) {
       logger.error('Error updating tenancy:', error);
       throw error;
@@ -126,27 +161,30 @@ class TenancyService {
 
   async deleteTenancy(tenancyId, userId, userRole) {
     try {
-      const tenancy = await Tenancy.findById(tenancyId).populate({
-        path: 'unitId',
-        populate: { path: 'propertyId' }
+      const tenancy = await models.Tenancy.findByPk(tenancyId, {
+        include: [
+          {
+            model: models.Unit,
+            include: [models.Property]
+          }
+        ]
       });
 
-      if (!tenancy) {
-        throw new Error('Tenancy not found');
-      }
+      if (!tenancy) throw new Error('Tenancy not found');
 
-      // Check permissions
-      if (userRole === 'Tenant' && tenancy.tenantId.toString() !== userId) {
-        throw new Error('Access denied');
-      } else if (userRole === 'Landlord' && tenancy.unitId.propertyId.landlordId.toString() !== userId) {
+      if (userRole === 'Tenant' && tenancy.tenantId !== userId) {
         throw new Error('Access denied');
       }
 
-      // Mark unit as unoccupied
-      await require('../models/Unit').findByIdAndUpdate(tenancy.unitId._id, { isOccupied: false });
+      if (
+        userRole === 'Landlord' &&
+        tenancy.Unit.Property.landlordId !== userId
+      ) {
+        throw new Error('Access denied');
+      }
 
-      // Soft delete
-      await Tenancy.findByIdAndUpdate(tenancyId, { isActive: false, deletedAt: new Date() });
+      await tenancy.Unit.update({ isOccupied: false });
+      await tenancy.destroy(); // paranoid soft delete
 
       logger.info(`Tenancy deleted: ${tenancyId} by ${userId}`);
       return { message: 'Tenancy deleted successfully' };

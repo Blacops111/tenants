@@ -226,10 +226,6 @@ xdg_directories
 3.3
 file:///C:/Users/PC/AppData/Local/Pub/Cache/hosted/pub.dev/xdg_directories-1.1.0/
 file:///C:/Users/PC/AppData/Local/Pub/Cache/hosted/pub.dev/xdg_directories-1.1.0/lib/
-tenant_landlord_app
-3.0
-file:///C:/Users/PC/Desktop/tenants/tenant-landlord-system/frontend/
-file:///C:/Users/PC/Desktop/tenants/tenant-landlord-system/frontend/lib/
 sky_engine
 3.7
 file:///C:/flutter/flutter/bin/cache/pkg/sky_engine/
@@ -246,4 +242,8 @@ flutter_web_plugins
 3.7
 file:///C:/flutter/flutter/packages/flutter_web_plugins/
 file:///C:/flutter/flutter/packages/flutter_web_plugins/lib/
+tenant_landlord_app
+3.0
+file:///F:/tenants/tenant-landlord-system/frontend/
+file:///F:/tenants/tenant-landlord-system/frontend/lib/
 2

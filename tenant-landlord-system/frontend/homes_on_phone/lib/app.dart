@@ -42,8 +42,19 @@ class AuthWrapper extends StatelessWidget {
         }
 
         if (authProvider.user != null) {
-          // TODO: Determine user role and navigate to appropriate dashboard
-          return const LandlordDashboard(); // Default for now
+          // Navigate to appropriate dashboard based on role
+          switch (authProvider.role) {
+            case 'Landlord':
+              return const LandlordDashboard();
+            case 'Tenant':
+              return const TenantDashboard();
+            case 'Caretaker':
+              return const CaretakerDashboard();
+            case 'Admin':
+              return const LandlordDashboard(); // Default to landlord for admin
+            default:
+              return const LandlordDashboard(); // Default fallback
+          }
         }
 
         return const LoginScreen();

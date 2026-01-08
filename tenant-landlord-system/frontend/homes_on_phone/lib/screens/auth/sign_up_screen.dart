@@ -134,8 +134,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
         _passwordController.text,
         _nameController.text.trim(),
       );
+      if (!mounted) return;
       Navigator.of(context).pop();
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: ${e.toString()}')),
       );

@@ -1,4 +1,4 @@
-const admin = require('firebase-admin');
+const admin = require('../../config/firebase');
 const User = require('../models/User');
 const logger = require('../utils/logger');
 
@@ -15,17 +15,16 @@ class AuthService {
 
   async getOrCreateUser(firebaseUser) {
     try {
-      let user = await User.findOne({ firebaseUid: firebaseUser.uid });
+      let user = await User.findOne({ where: { firebaseUid: firebaseUser.uid } });
       if (!user) {
         // Create new user with default role 'Tenant'
-        user = new User({
+        user = await User.create({
           email: firebaseUser.email,
           name: firebaseUser.name || firebaseUser.email.split('@')[0],
           firebaseUid: firebaseUser.uid,
           role: 'Tenant', // Default role, can be updated by admin
         });
-        await user.save();
-        logger.info(`New user created: ${user._id}`);
+        logger.info(`New user created: ${user.id}`);
       }
       return user;
     } catch (error) {
@@ -41,16 +40,16 @@ class AuthService {
         throw new Error('Invalid role');
       }
 
-      const user = await User.findByIdAndUpdate(
-        userId,
-        { role: newRole, updatedAt: new Date() },
-        { new: true }
+      const [affectedRows] = await User.update(
+        { role: newRole },
+        { where: { id: userId } }
       );
 
-      if (!user) {
+      if (affectedRows === 0) {
         throw new Error('User not found');
       }
 
+      const user = await User.findByPk(userId);
       logger.info(`User role updated: ${userId} to ${newRole} by ${updatedBy}`);
       return user;
     } catch (error) {

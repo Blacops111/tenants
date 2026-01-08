@@ -27,17 +27,21 @@ class _PropertyListScreenState extends State<PropertyListScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     try {
       final properties = await _propertyService.getProperties(authProvider.token!);
-      setState(() {
-        _properties = properties;
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _properties = properties;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error loading properties: $e')),
-      );
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error loading properties: $e')),
+        );
+      }
     }
   }
 

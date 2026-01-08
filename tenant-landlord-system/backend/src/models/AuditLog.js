@@ -1,11 +1,40 @@
-const mongoose = require('mongoose');
+const { DataTypes } = require('sequelize');
+const { sequelize } = require('../../config/database');
 
-const auditLogSchema = new mongoose.Schema({
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  propertyId: { type: mongoose.Schema.Types.ObjectId, ref: 'Property' },
-  action: { type: String, required: true },
-  details: { type: mongoose.Schema.Types.Mixed },
-  timestamp: { type: Date, default: Date.now }
+const AuditLog = sequelize.define('AuditLog', {
+  id: {
+    type: DataTypes.INTEGER,
+    autoIncrement: true,
+    primaryKey: true
+  },
+
+  userId: {
+    type: DataTypes.INTEGER,
+    allowNull: false
+  },
+
+  propertyId: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
+
+  action: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+
+  details: {
+    type: DataTypes.JSON,
+    allowNull: true
+  },
+
+  timestamp: {
+    type: DataTypes.DATE,
+    defaultValue: DataTypes.NOW
+  }
+}, {
+  tableName: 'audit_logs',
+  timestamps: false
 });
 
-module.exports = mongoose.model('AuditLog', auditLogSchema);
+module.exports = AuditLog;

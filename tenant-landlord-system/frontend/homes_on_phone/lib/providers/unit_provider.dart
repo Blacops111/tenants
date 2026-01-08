@@ -31,15 +31,14 @@ class UnitProvider with ChangeNotifier {
 
     try {
       final unit = await _unitService.getUnit(token, propertyId, unitId);
+      _isLoading = false;
+      notifyListeners();
       return unit;
     } catch (e) {
       _isLoading = false;
       notifyListeners();
       rethrow;
     }
-
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<UnitModel> createUnit(String token, String propertyId, String unitNumber, String status) async {

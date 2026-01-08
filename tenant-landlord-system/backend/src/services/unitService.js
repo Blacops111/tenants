@@ -1,32 +1,38 @@
-const Unit = require('../models/Unit');
+const models = require('../models');
+const { Op } = require('sequelize');
 const logger = require('../utils/logger');
 
 class UnitService {
   async getUnits(userId, userRole, propertyId = null) {
     try {
-      let query = { isActive: true };
+      let whereClause = { isActive: true };
 
       if (propertyId) {
-        query.propertyId = propertyId;
+        whereClause.propertyId = propertyId;
       }
 
       if (userRole === 'Tenant') {
         // Tenants can only see units they have tenancies in
         // This would require joining with Tenancy model
-        query = {};
+        whereClause = {};
       } else if (userRole === 'Landlord') {
         // Landlords can see units in their properties
         if (propertyId) {
-          query.propertyId = propertyId;
+          whereClause.propertyId = propertyId;
         } else {
           // Get units from landlord's properties
-          const properties = await require('../models/Property').find({ landlordId: userId });
-          const propertyIds = properties.map(p => p._id);
-          query.propertyId = { $in: propertyIds };
+          const properties = await models.Property.findAll({ where: { landlordId: userId } });
+          const propertyIds = properties.map(p => p.id);
+          whereClause.propertyId = { [Op.in]: propertyIds };
         }
       }
 
-      const units = await Unit.find(query).populate('propertyId', 'name address');
+      const units = await models.Unit.findAll({
+        where: whereClause,
+        include: [
+          { model: models.Property, as: 'property', attributes: ['name', 'address'] }
+        ]
+      });
       return units;
     } catch (error) {
       logger.error('Error getting units:', error);
@@ -36,14 +42,18 @@ class UnitService {
 
   async getUnit(unitId, userId, userRole) {
     try {
-      const unit = await Unit.findById(unitId).populate('propertyId', 'name address landlordId');
+      const unit = await models.Unit.findByPk(unitId, {
+        include: [
+          { model: models.Property, as: 'property', attributes: ['name', 'address', 'landlordId'] }
+        ]
+      });
 
       if (!unit) {
         throw new Error('Unit not found');
       }
 
       // Check permissions
-      if (userRole === 'Landlord' && unit.propertyId.landlordId.toString() !== userId) {
+      if (userRole === 'Landlord' && unit.property.landlordId.toString() !== userId) {
         throw new Error('Access denied');
       }
 
@@ -82,22 +92,27 @@ class UnitService {
 
   async updateUnit(unitId, updateData, userId, userRole) {
     try {
-      const unit = await Unit.findById(unitId).populate('propertyId');
+      const unit = await models.Unit.findByPk(unitId, {
+        include: [
+          { model: models.Property, as: 'property' }
+        ]
+      });
 
       if (!unit) {
         throw new Error('Unit not found');
       }
 
       // Check permissions
-      if (userRole === 'Landlord' && unit.propertyId.landlordId.toString() !== userId) {
+      if (userRole === 'Landlord' && unit.property.landlordId.toString() !== userId) {
         throw new Error('Access denied');
       }
 
-      const updatedUnit = await Unit.findByIdAndUpdate(
-        unitId,
+      const [affectedRows] = await models.Unit.update(
         { ...updateData, updatedAt: new Date() },
-        { new: true }
+        { where: { id: unitId }, returning: true }
       );
+
+      const updatedUnit = await models.Unit.findByPk(unitId);
 
       logger.info(`Unit updated: ${unitId} by ${userId}`);
       return updatedUnit;
