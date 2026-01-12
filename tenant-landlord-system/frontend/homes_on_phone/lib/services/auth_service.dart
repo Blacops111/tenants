@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../config/constants.dart';
+import '../config/api_config.dart';
 import '../models/user_model.dart';
 
 class AuthService {
-  final String baseUrl = Constants.baseUrl;
+  final String baseUrl = ApiConfig.baseUrl;
 
   Future<Map<String, dynamic>> login(String email, String password) async {
     final response = await http.post(

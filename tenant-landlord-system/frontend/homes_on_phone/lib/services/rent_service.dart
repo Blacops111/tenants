@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../config/constants.dart';
+import '../config/api_config.dart';
 import '../models/rent_payment_model.dart';
 
 class RentService {
-  final String baseUrl = Constants.baseUrl;
+  final String baseUrl = ApiConfig.baseUrl;
 
   Future<List<RentPaymentModel>> getRentPayments(String token, String tenancyId) async {
     final response = await http.get(

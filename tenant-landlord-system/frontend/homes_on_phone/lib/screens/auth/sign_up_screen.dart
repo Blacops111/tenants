@@ -135,7 +135,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         _nameController.text.trim(),
       );
       if (!mounted) return;
-      Navigator.of(context).pop();
+      Navigator.of(context).pushReplacementNamed('/login');
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../config/constants.dart';
+import '../config/api_config.dart';
 import '../models/tenancy_model.dart';
 
 class TenancyService {
-  final String baseUrl = Constants.baseUrl;
+  final String baseUrl = ApiConfig.baseUrl;
 
   Future<List<TenancyModel>> getTenancies(String token) async {
     final response = await http.get(

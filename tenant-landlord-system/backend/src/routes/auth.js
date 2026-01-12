@@ -5,6 +5,7 @@ const { authenticate, authorize, auditLog } = require('../middlewares/auth');
 
 // Public routes
 router.post('/login', authController.login);
+router.post('/register', authController.register);
 router.get('/verify', authController.verify);
 router.post('/logout', authenticate, authController.logout);
 router.get('/user/:id', authenticate, authController.getUser);

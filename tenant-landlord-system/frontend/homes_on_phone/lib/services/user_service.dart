@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../config/constants.dart';
+import '../config/api_config.dart';
 
 class UserService {
-  final String baseUrl = Constants.baseUrl;
+  final String baseUrl = ApiConfig.baseUrl;
 
   Future<Map<String, dynamic>> getUser(String token, String userId) async {
     final response = await http.get(

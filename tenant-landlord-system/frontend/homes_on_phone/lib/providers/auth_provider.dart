@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:developer' as developer;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/api_config.dart';
 
 class AuthProvider with ChangeNotifier {
   User? _user;
@@ -19,7 +20,7 @@ class AuthProvider with ChangeNotifier {
   String? get role => _role;
   String? get userId => _userId;
 
-  final String baseUrl = 'http://localhost:5000/api/v1'; // Update with your backend URL
+  final String baseUrl = ApiConfig.baseUrl;
 
   AuthProvider() {
     _initializeAuth();
@@ -131,14 +132,14 @@ class AuthProvider with ChangeNotifier {
       // Get Firebase ID token
       final idToken = await userCredential.user!.getIdToken();
 
-      // Send token to backend
+      // Send token to backend for registration
       final response = await http.post(
-        Uri.parse('$baseUrl/auth/login'),
+        Uri.parse('$baseUrl/auth/register'),
         headers: {'Content-Type': 'application/json'},
-        body: json.encode({'token': idToken}),
+        body: json.encode({'token': idToken, 'email': email, 'role': 'Tenant'}),
       );
 
-      if (response.statusCode == 200) {
+      if (response.statusCode == 201) {
         final responseData = json.decode(response.body);
         _user = userCredential.user;
         _token = idToken;
@@ -152,7 +153,7 @@ class AuthProvider with ChangeNotifier {
 
         notifyListeners();
       } else {
-        throw Exception('Backend authentication failed');
+        throw Exception('Backend registration failed');
       }
     } catch (e) {
       _isLoading = false;

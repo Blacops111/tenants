@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../config/constants.dart';
+import '../config/api_config.dart';
 
 class ApiClient {
-  final String baseUrl = Constants.baseUrl;
+  final String baseUrl = ApiConfig.baseUrl;
 
   Future<Map<String, dynamic>> get(String endpoint, {String? token}) async {
     final headers = <String, String>{

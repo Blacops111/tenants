@@ -13,16 +13,16 @@ class AuthService {
     }
   }
 
-  async getOrCreateUser(firebaseUser) {
+  async getOrCreateUser(firebaseUser, email, role = 'Tenant') {
     try {
       let user = await User.findOne({ where: { firebaseUid: firebaseUser.uid } });
       if (!user) {
-        // Create new user with default role 'Tenant'
+        // Create new user with provided role or default to 'Tenant'
         user = await User.create({
-          email: firebaseUser.email,
+          email: email || firebaseUser.email,
           name: firebaseUser.name || firebaseUser.email.split('@')[0],
           firebaseUid: firebaseUser.uid,
-          role: 'Tenant', // Default role, can be updated by admin
+          role: role,
         });
         logger.info(`New user created: ${user.id}`);
       }

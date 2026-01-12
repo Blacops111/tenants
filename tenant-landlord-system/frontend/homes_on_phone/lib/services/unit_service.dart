@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../config/constants.dart';
+import '../config/api_config.dart';
 import '../models/unit_model.dart';
 
 class UnitService {
-  final String baseUrl = Constants.baseUrl;
+  final String baseUrl = ApiConfig.baseUrl;
 
   Future<List<UnitModel>> getUnits(String token, String propertyId) async {
     final response = await http.get(

@@ -1,6 +1,4 @@
 class Constants {
-  // API Configuration
-  static const String baseUrl = 'http://localhost:5000/api/v1';
 
   // Firebase Configuration (add your Firebase config here)
   static const String firebaseApiKey = 'your-firebase-api-key';
