@@ -12,13 +12,21 @@ const authenticate = async (req, res, next) => {
     const decodedToken = await admin.auth().verifyIdToken(token);
     req.user = decodedToken;
 
-    // Get user from DB
-    const user = await User.findOne({ where: { firebaseUid: decodedToken.uid, isActive: true } });
+    const user = await User.findOne({
+      where: { firebaseUid: decodedToken.uid, isActive: true }
+    });
+
     if (!user) {
       return res.status(401).json({ error: 'User not found' });
     }
-    req.userDoc = user;
 
+    req.userDoc = user;
+    // Normalize user data so downstream controllers can rely on req.user.userId/role
+    if (!req.user) {
+      req.user = {};
+    }
+    req.user.userId = user.id;
+    req.user.role = user.role;
     next();
   } catch (error) {
     console.error('Auth error:', error);
@@ -26,11 +34,16 @@ const authenticate = async (req, res, next) => {
   }
 };
 
-const authorize = (allowedRoles) => {
+const authorize = (allowedRoles = []) => {
   return (req, res, next) => {
-    if (!req.userDoc || !allowedRoles.includes(req.userDoc.role)) {
+    if (!req.userDoc) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    if (!allowedRoles.includes(req.userDoc.role)) {
       return res.status(403).json({ error: 'Insufficient permissions' });
     }
+
     next();
   };
 };
@@ -38,31 +51,41 @@ const authorize = (allowedRoles) => {
 const apartmentIsolation = async (req, res, next) => {
   try {
     const propertyId = req.params.propertyId || req.body.propertyId;
-    if (!propertyId) {
-      return next();
-    }
+    if (!propertyId) return next();
 
     const user = req.userDoc;
-    if (user.role === 'Admin') {
-      return next();
-    }
+
+    if (user.role === 'Admin') return next();
 
     if (user.role === 'Landlord') {
       const Property = require('../models/Property');
-      const property = await Property.findOne({ id: propertyId, landlordId: user.id, isActive: true });
+      const property = await Property.findOne({
+        where: {
+          id: propertyId,
+          landlordId: user.id,
+          isActive: true
+        }
+      });
+
       if (!property) {
         return res.status(403).json({ error: 'Access denied to this property' });
       }
-    } else if (user.role === 'Caretaker') {
-      // Assume caretaker has assigned properties - implement assignment logic
-      // For now, allow if role is Caretaker (extend as needed)
-    } else if (user.role === 'Tenant') {
-      // Tenants can only access their own tenancy data
-      const Tenancy = require('../models/Tenancy');
-      const tenancy = await Tenancy.findOne({ where: { tenantId: user.id, isActive: true } });
+    }
+
+    if (user.role === 'Tenant') {
+      const { Op } = require('sequelize');
+      const models = require('../models');
+      const activeClause = { [Op.or]: [{ isActive: true }, { isActive: null }] };
+      const tenancy = await models.Tenancy.findOne({
+        where: {
+          [Op.and]: [activeClause, { tenantId: user.id }]
+        }
+      });
+
       if (!tenancy) {
         return res.status(403).json({ error: 'No active tenancy found' });
       }
+
       req.tenancy = tenancy;
     }
 
@@ -76,17 +99,23 @@ const apartmentIsolation = async (req, res, next) => {
 const auditLog = (action) => {
   return async (req, res, next) => {
     const originalSend = res.send;
-    res.send = function(data) {
-      if (res.statusCode >= 200 && res.statusCode < 300) {
+
+    res.send = function (data) {
+      if (res.statusCode >= 200 && res.statusCode < 300 && req.userDoc) {
         AuditLog.create({
           userId: req.userDoc.id,
           propertyId: req.params.propertyId || req.body.propertyId,
           action,
-          details: { method: req.method, url: req.url, body: req.body }
+          details: {
+            method: req.method,
+            url: req.url,
+            body: req.body
+          }
         }).catch(err => console.error('Audit log error:', err));
       }
       originalSend.call(this, data);
     };
+
     next();
   };
 };

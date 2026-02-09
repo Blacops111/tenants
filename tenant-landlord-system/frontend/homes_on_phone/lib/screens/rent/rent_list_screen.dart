@@ -62,7 +62,7 @@ class _RentListScreenState extends State<RentListScreen> {
                   itemBuilder: (context, index) {
                     final payment = _rentPayments[index];
                     return ListTile(
-                      title: Text('Due: ${payment.dueDate.toString()}'),
+                      title: Text('Due: ${payment.dueDate.toLocal().toString().split(' ').first}'),
                       subtitle: Text('Status: ${payment.status}'),
                       trailing: Text('\$${payment.amount}'),
                       onTap: () {
@@ -71,17 +71,12 @@ class _RentListScreenState extends State<RentListScreen> {
                           MaterialPageRoute(
                             builder: (context) => RentPaymentScreen(payment: payment),
                           ),
-                        );
+                        ).then((_) => _loadRentPayments());
                       },
                     );
                   },
                 ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          
-        },
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: null, // Tenants cannot add rent payments manually
     );
   }
 }

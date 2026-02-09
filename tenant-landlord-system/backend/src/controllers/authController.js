@@ -1,33 +1,6 @@
 const authService = require('../services/authService');
 const User = require('../models/User');
-const logger = require('../utils/logger');
-
-const login = async (req, res) => {
-  try {
-    logger.info('Login request received');
-    const { token } = req.body;
-    if (!token) {
-      return res.status(400).json({ error: 'Token required' });
-    }
-
-    const firebaseUser = await authService.verifyToken(token);
-    const user = await authService.getOrCreateUser(firebaseUser);
-
-    logger.info(`User logged in: ${user.id}`);
-    res.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
-      message: 'Login successful',
-    });
-  } catch (error) {
-    logger.error('Login error:', error);
-    res.status(401).json({ error: 'Authentication failed' });
-  }
-};
+const { logger } = require('../utils/logger');
 
 const logout = async (req, res) => {
   try {
@@ -46,6 +19,10 @@ const updateRole = async (req, res) => {
     const { userId, role } = req.body;
     const updatedBy = req.userDoc.id;
 
+    if (!userId || !role) {
+      return res.status(400).json({ error: 'userId and role are required' });
+    }
+
     const user = await authService.updateUserRole(userId, role, updatedBy);
     res.json({
       user: {
@@ -53,6 +30,8 @@ const updateRole = async (req, res) => {
         email: user.email,
         name: user.name,
         role: user.role,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
       },
       message: 'Role updated successfully',
     });
@@ -62,54 +41,88 @@ const updateRole = async (req, res) => {
   }
 };
 
-const verify = async (req, res) => {
+const getUsers = async (req, res) => {
   try {
-    const token = req.headers.authorization?.split(' ')[1];
-    if (!token) {
-      return res.status(401).json({ error: 'No token provided' });
-    }
-
-    const firebaseUser = await authService.verifyToken(token);
-    const user = await authService.getOrCreateUser(firebaseUser);
-
-    res.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
+    const users = await User.findAll({
+      where: { isActive: true },
+      attributes: ['id', 'email', 'name', 'role', 'createdAt', 'updatedAt'],
+      order: [['createdAt', 'DESC']],
     });
+
+    res.json({ users });
   } catch (error) {
-    logger.error('Token verification error:', error);
-    res.status(401).json({ error: 'Invalid token' });
+    logger.error('Get users error:', error);
+    res.status(500).json({ error: 'Failed to get users' });
   }
 };
 
 const register = async (req, res) => {
   try {
-    logger.info('Register request received');
-    const { token, email, role } = req.body;
-    if (!token || !email) {
-      return res.status(400).json({ error: 'Token and email required' });
+    const { firebaseUid, email, name, phone, role } = req.body;
+
+    if (!firebaseUid || !email) {
+      return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const firebaseUser = await authService.verifyToken(token);
-    const user = await authService.getOrCreateUser(firebaseUser, email, role);
+    const existingUser = await User.findOne({ where: { firebaseUid } });
+    if (existingUser) {
+      return res.status(200).json(existingUser);
+    }
 
-    logger.info(`User registered: ${user.id}`);
-    res.status(201).json({
+    const user = await User.create({
+      firebaseUid,
+      email,
+      name,
+      phone,
+      role: role || 'Tenant',
+      isActive: true
+    });
+
+    return res.status(201).json(user);
+  } catch (error) {
+    console.error('REGISTER ERROR:', error);
+    return res.status(500).json({ error: 'Failed to register user' });
+  }
+};
+
+const getMe = async (req, res) => {
+  try {
+    const { firebaseUid } = req.query;
+
+    if (!firebaseUid) {
+      logger.warn(`Get me missing firebaseUid. query=${JSON.stringify(req.query)}`);
+      return res.status(400).json({ error: 'firebaseUid required' });
+    }
+
+    let user = await User.findOne({ where: { firebaseUid } });
+
+    if (!user) {
+      const email = req.user?.email;
+      const name =
+        req.user?.name ||
+        (email ? email.split('@')[0] : 'User');
+      logger.info(`User not found for firebaseUid=${firebaseUid}. Creating SQL user.`);
+      user = await authService.createUser({
+        firebaseUid,
+        email,
+        name,
+        role: 'Tenant',
+      });
+    } else {
+      logger.info(`User found for firebaseUid=${firebaseUid}: ${user.id}`);
+    }
+
+    return res.json({
       user: {
         id: user.id,
         email: user.email,
         name: user.name,
         role: user.role,
       },
-      message: 'Registration successful',
     });
   } catch (error) {
-    logger.error('Register error:', error);
-    res.status(400).json({ error: 'Registration failed' });
+    logger.error('Get me error:', error);
+    return res.status(500).json({ error: 'Failed to get user' });
   }
 };
 
@@ -134,4 +147,11 @@ const getUser = async (req, res) => {
   }
 };
 
-module.exports = { login, logout, updateRole, verify, register, getUser };
+module.exports = {
+  register,
+  getMe,
+  getUser,
+  getUsers,
+  updateRole,
+  logout,
+};

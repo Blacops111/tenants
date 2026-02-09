@@ -3,14 +3,27 @@ const router = express.Router();
 const authController = require('../controllers/authController');
 const { authenticate, authorize, auditLog } = require('../middlewares/auth');
 
-// Public routes
-router.post('/login', authController.login);
+// PUBLIC ROUTES
 router.post('/register', authController.register);
-router.get('/verify', authController.verify);
-router.post('/logout', authenticate, authController.logout);
+router.get('/me', authenticate, authController.getMe);
+
+// PROTECTED ROUTES
 router.get('/user/:id', authenticate, authController.getUser);
 
-// Admin only routes
-router.put('/role', authenticate, authorize(['Admin']), auditLog('UPDATE_USER_ROLE'), authController.updateRole);
+// ADMIN ONLY
+router.get(
+  '/users',
+  authenticate,
+  authorize(['Admin']),
+  authController.getUsers
+);
+
+router.put(
+  '/role',
+  authenticate,
+  authorize(['Admin']),
+  auditLog('UPDATE_USER_ROLE'),
+  authController.updateRole
+);
 
 module.exports = router;

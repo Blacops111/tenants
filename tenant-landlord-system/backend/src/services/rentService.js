@@ -1,26 +1,35 @@
 const models = require('../models');
 const { Op } = require('sequelize');
-const logger = require('../utils/logger');
+const { logger } = require('../utils/logger');
 
 class RentService {
   async getRentPayments(userId, userRole) {
     try {
-      let whereClause = { isActive: true };
+      const activeClause = { [Op.or]: [{ isActive: true }, { isActive: null }] };
+      let whereClause = { [Op.and]: [activeClause] };
 
       if (userRole === 'Tenant') {
         // Get rent payments for tenant's tenancies
-        const tenancies = await models.Tenancy.findAll({ where: { tenantId: userId, isActive: true } });
+        const tenancies = await models.Tenancy.findAll({
+          where: {
+            [Op.and]: [activeClause, { tenantId: userId }]
+          }
+        });
         const tenancyIds = tenancies.map(t => t.id);
-        whereClause.tenancyId = { [Op.in]: tenancyIds };
+        whereClause[Op.and].push({ tenancyId: { [Op.in]: tenancyIds } });
       } else if (userRole === 'Landlord') {
         // Get rent payments for landlord's properties
         const properties = await models.Property.findAll({ where: { landlordId: userId } });
         const propertyIds = properties.map(p => p.id);
         const units = await models.Unit.findAll({ where: { propertyId: { [Op.in]: propertyIds } } });
         const unitIds = units.map(u => u.id);
-        const tenancies = await models.Tenancy.findAll({ where: { unitId: { [Op.in]: unitIds }, isActive: true } });
+        const tenancies = await models.Tenancy.findAll({
+          where: {
+            [Op.and]: [activeClause, { unitId: { [Op.in]: unitIds } }]
+          }
+        });
         const tenancyIds = tenancies.map(t => t.id);
-        whereClause.tenancyId = { [Op.in]: tenancyIds };
+        whereClause[Op.and].push({ tenancyId: { [Op.in]: tenancyIds } });
       }
 
       const rentPayments = await models.RentPayment.findAll({

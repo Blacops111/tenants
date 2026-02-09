@@ -13,12 +13,16 @@ class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _nameController = TextEditingController();
+  final _phoneController = TextEditingController();
   bool _isLogin = true;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _nameController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
@@ -83,6 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 if (!_isLogin) ...[
                   TextFormField(
+                    controller: _nameController,
                     decoration: const InputDecoration(
                       labelText: 'Name',
                       border: OutlineInputBorder(),
@@ -93,6 +98,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       }
                       return null;
                     },
+                  ),
+                  const SizedBox(height: 24),
+                  TextFormField(
+                    controller: _phoneController,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone (optional)',
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: TextInputType.phone,
                   ),
                   const SizedBox(height: 24),
                 ],
@@ -144,19 +158,29 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+
       if (_isLogin) {
-        await Provider.of<AuthProvider>(context, listen: false).signIn(
+        await authProvider.signIn(
           _emailController.text.trim(),
           _passwordController.text,
         );
       } else {
-        // For sign up, we need name from another controller
-        // For now, use email as name
-        await Provider.of<AuthProvider>(context, listen: false).signUp(
+        await authProvider.signUp(
           _emailController.text.trim(),
           _passwordController.text,
-          _emailController.text.split('@')[0], // Simple name extraction
+          _nameController.text.trim(),
+          phone: _phoneController.text.trim().isEmpty
+              ? null
+              : _phoneController.text.trim(),
         );
+      }
+
+      // Redirect to role dashboard
+      if (!mounted) return;
+
+      if (authProvider.isAuthenticated) {
+        _redirectToRoleDashboard(authProvider);
       }
     } catch (e) {
       if (!mounted) return;
@@ -168,12 +192,37 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _signInWithGoogle() async {
     try {
-      await Provider.of<AuthProvider>(context, listen: false).signInWithGoogle();
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      await authProvider.signInWithGoogle();
+
+      if (!mounted) return;
+      if (authProvider.isAuthenticated) {
+        _redirectToRoleDashboard(authProvider);
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: ${e.toString()}')),
       );
+    }
+  }
+
+  void _redirectToRoleDashboard(AuthProvider authProvider) {
+    switch (authProvider.role) {
+      case 'Landlord':
+        Navigator.pushReplacementNamed(context, '/landlord-dashboard');
+        break;
+      case 'Tenant':
+        Navigator.pushReplacementNamed(context, '/tenant-dashboard');
+        break;
+      case 'Caretaker':
+        Navigator.pushReplacementNamed(context, '/caretaker-dashboard');
+        break;
+      case 'Admin':
+        Navigator.pushReplacementNamed(context, '/landlord-dashboard');
+        break;
+      default:
+        Navigator.pushReplacementNamed(context, '/dashboard');
     }
   }
 }

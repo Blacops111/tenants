@@ -72,12 +72,7 @@ class _TenancyListScreenState extends State<TenancyListScreen> {
                     );
                   },
                 ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          
-        },
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: null,
     );
   }
 }

@@ -1,17 +1,17 @@
-# TODO: Update Flutter API Base URL to Single Source of Truth
+# TODO: Make Tenant Dashboard Fully Functional
 
-## Tasks
-- [x] Create `lib/config/api_config.dart` with ApiConfig class containing baseUrl = 'http://192.168.1.105:5000/api'
-- [x] Update `lib/config/constants.dart` to remove baseUrl
-- [x] Update `lib/services/auth_service.dart` to use ApiConfig.baseUrl
-- [x] Update `lib/services/user_service.dart` to use ApiConfig.baseUrl
-- [x] Update `lib/services/unit_service.dart` to use ApiConfig.baseUrl
-- [x] Update `lib/services/tenancy_service.dart` to use ApiConfig.baseUrl
-- [x] Update `lib/services/rent_service.dart` to use ApiConfig.baseUrl
-- [x] Update `lib/services/property_service.dart` to use ApiConfig.baseUrl
-- [x] Update `lib/services/issue_service.dart` to use ApiConfig.baseUrl
-- [x] Update `lib/utils/api_client.dart` to use ApiConfig.baseUrl
-- [x] Update `lib/providers/auth_provider.dart` to use ApiConfig.baseUrl
+## Issues Identified
+1. setState() called during build in TenantDashboard
+2. Incorrect propertyId passed to IssueListScreen (using unitId instead of propertyId)
+3. Empty "View Tenancy" button in UnitDetailScreen
+4. Empty FABs in UnitListScreen and RentListScreen
+5. Add rent history feature
 
-## Followup Steps
-- [ ] Test the app to ensure API calls work with the new base URL
+## Steps to Complete
+- [x] Fix setState during build in TenantDashboard by using addPostFrameCallback
+- [x] Correct navigation in TenantDashboard for Report Issue to use propertyId
+- [x] Implement functionality for "View Tenancy" button in UnitDetailScreen
+- [x] Implement or remove empty FAB in UnitListScreen (for tenant, perhaps no add unit)
+- [x] Implement or remove empty FAB in RentListScreen (for tenant, perhaps no add payment)
+- [x] Add rent history feature (possibly integrate into RentListScreen or add new screen)
+- [x] Test the dashboard navigation and functionality

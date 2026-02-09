@@ -1,6 +1,6 @@
 const admin = require('../../config/firebase');
 const User = require('../models/User');
-const logger = require('../utils/logger');
+const { logger } = require('../utils/logger');
 
 class AuthService {
   async verifyToken(token) {
@@ -29,6 +29,27 @@ class AuthService {
       return user;
     } catch (error) {
       logger.error('Error getting/creating user:', error);
+      throw error;
+    }
+  }
+
+  async createUser({ firebaseUid, email, name, phone, role }) {
+    try {
+      let user = await User.findOne({ where: { firebaseUid } });
+      if (!user) {
+        user = await User.create({
+          email,
+          name,
+          firebaseUid,
+          phone,
+          role,
+          isActive: true,
+        });
+        logger.info(`New user created: ${user.id}`);
+      }
+      return user;
+    } catch (error) {
+      logger.error('Error creating user:', error);
       throw error;
     }
   }

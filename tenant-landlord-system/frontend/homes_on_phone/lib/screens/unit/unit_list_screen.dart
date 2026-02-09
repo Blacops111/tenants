@@ -73,12 +73,7 @@ class _UnitListScreenState extends State<UnitListScreen> {
                     );
                   },
                 ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          
-        },
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: null, // Tenants cannot add units
     );
   }
 }

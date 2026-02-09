@@ -1,6 +1,6 @@
 const models = require('../models');
 const { Op } = require('sequelize');
-const logger = require('../utils/logger');
+const { logger } = require('../utils/logger');
 
 class UnitService {
   async getUnits(userId, userRole, propertyId = null) {

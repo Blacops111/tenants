@@ -22,15 +22,17 @@ class RentPaymentScreen extends StatelessWidget {
           children: [
             Text('Amount: \$${payment.amount}'),
             const SizedBox(height: 8),
-            Text('Due Date: ${payment.dueDate.toString()}'),
+            Text('Due Date: ${payment.dueDate.toLocal().toString().split(' ').first}'),
             const SizedBox(height: 8),
             Text('Status: ${payment.status}'),
             const SizedBox(height: 8),
-            Text('Payment Date: ${payment.paidDate?.toString() ?? 'Not paid'}'),
+            Text(
+              'Payment Date: ${payment.paidDate != null ? payment.paidDate!.toLocal().toString().split(' ').first : 'Not paid'}',
+            ),
             const SizedBox(height: 8),
-            Text('Created: ${payment.createdAt.toString()}'),
+            Text('Created: ${payment.createdAt.toLocal().toString().split(' ').first}'),
             const SizedBox(height: 16),
-            if (payment.status == 'pending') ...[
+            if (payment.status.toLowerCase() == 'pending') ...[
               ElevatedButton(
                 onPressed: () async {
                   final confirm = await showDialog<bool>(

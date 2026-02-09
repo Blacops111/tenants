@@ -24,13 +24,14 @@ class RentPaymentModel {
   });
 
   factory RentPaymentModel.fromJson(Map<String, dynamic> json) {
+    final rawId = json['_id'] ?? json['id'];
     return RentPaymentModel(
-      id: json['_id'] ?? json['id'],
-      tenancyId: json['tenancyId'],
-      amount: json['amount'].toDouble(),
+      id: rawId?.toString() ?? '',
+      tenancyId: json['tenancyId']?.toString() ?? '',
+      amount: (json['amount'] as num).toDouble(),
       dueDate: DateTime.parse(json['dueDate']),
       paidDate: json['paidDate'] != null ? DateTime.parse(json['paidDate']) : null,
-      status: json['status'],
+      status: json['status']?.toString() ?? '',
       paymentMethod: json['paymentMethod'],
       transactionId: json['transactionId'],
       createdAt: DateTime.parse(json['createdAt']),

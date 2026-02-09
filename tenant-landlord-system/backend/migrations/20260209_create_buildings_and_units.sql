@@ -1,0 +1,27 @@
+-- Buildings table
+CREATE TABLE IF NOT EXISTS buildings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  location VARCHAR(255) NOT NULL,
+  type ENUM('RENTAL','BNB') NOT NULL,
+  caretakerPhone VARCHAR(50),
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- Building units table
+CREATE TABLE IF NOT EXISTS building_units (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  buildingId INT NOT NULL,
+  unitNumber VARCHAR(100) NOT NULL,
+  price DECIMAL(10,2) NOT NULL,
+  status ENUM('VACANT','OCCUPIED') NOT NULL DEFAULT 'VACANT',
+  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_building_units_building
+    FOREIGN KEY (buildingId) REFERENCES buildings(id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX idx_building_units_buildingId ON building_units(buildingId);
+CREATE UNIQUE INDEX uniq_building_unit_number ON building_units(buildingId, unitNumber);

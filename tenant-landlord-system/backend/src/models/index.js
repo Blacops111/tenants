@@ -1,6 +1,8 @@
 const User = require('./User');
 const Property = require('./Property');
 const Unit = require('./Unit');
+const Building = require('./Building');
+const BuildingUnit = require('./BuildingUnit');
 const Maintenance = require('./Maintenance');
 const Tenancy = require('./TenancySequelize');
 const RentPayment = require('./RentPaymentSequelize');
@@ -11,6 +13,8 @@ const models = {
   User,
   Property,
   Unit,
+  Building,
+  BuildingUnit,
   Maintenance,
   Tenancy,
   RentPayment, // TODO: Convert to Sequelize

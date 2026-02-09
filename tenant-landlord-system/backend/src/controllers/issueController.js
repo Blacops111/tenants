@@ -1,5 +1,5 @@
 const issueService = require('../services/issueService');
-const logger = require('../utils/logger');
+const { logger } = require('../utils/logger');
 
 class IssueController {
   async getIssues(req, res) {

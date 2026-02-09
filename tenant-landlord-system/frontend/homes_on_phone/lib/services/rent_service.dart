@@ -8,7 +8,7 @@ class RentService {
 
   Future<List<RentPaymentModel>> getRentPayments(String token, String tenancyId) async {
     final response = await http.get(
-      Uri.parse('$baseUrl/tenancies/$tenancyId/rent-payments'),
+      Uri.parse('$baseUrl/rent'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
@@ -17,7 +17,13 @@ class RentService {
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      return (data['rentPayments'] as List).map((json) => RentPaymentModel.fromJson(json)).toList();
+      final rentPayments = (data['rentPayments'] as List)
+          .map((json) => RentPaymentModel.fromJson(json))
+          .toList();
+      if (tenancyId.isEmpty) {
+        return rentPayments;
+      }
+      return rentPayments.where((payment) => payment.tenancyId == tenancyId).toList();
     } else {
       throw Exception('Failed to load rent payments: ${response.body}');
     }
@@ -25,7 +31,7 @@ class RentService {
 
   Future<RentPaymentModel> getRentPayment(String token, String tenancyId, String paymentId) async {
     final response = await http.get(
-      Uri.parse('$baseUrl/tenancies/$tenancyId/rent-payments/$paymentId'),
+      Uri.parse('$baseUrl/rent/$paymentId'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
@@ -42,12 +48,13 @@ class RentService {
 
   Future<RentPaymentModel> createRentPayment(String token, String tenancyId, double amount, DateTime dueDate, String status, String? paymentMethod, String? transactionId) async {
     final response = await http.post(
-      Uri.parse('$baseUrl/tenancies/$tenancyId/rent-payments'),
+      Uri.parse('$baseUrl/rent'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
       },
       body: json.encode({
+        'tenancyId': tenancyId,
         'amount': amount,
         'dueDate': dueDate.toIso8601String(),
         'status': status,
@@ -66,7 +73,7 @@ class RentService {
 
   Future<RentPaymentModel> updateRentPayment(String token, String tenancyId, String paymentId, double amount, DateTime dueDate, DateTime? paidDate, String status, String? paymentMethod, String? transactionId) async {
     final response = await http.put(
-      Uri.parse('$baseUrl/tenancies/$tenancyId/rent-payments/$paymentId'),
+      Uri.parse('$baseUrl/rent/$paymentId'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
@@ -75,6 +82,7 @@ class RentService {
         'amount': amount,
         'dueDate': dueDate.toIso8601String(),
         'paidDate': paidDate?.toIso8601String(),
+        'paymentDate': paidDate?.toIso8601String(),
         'status': status,
         'paymentMethod': paymentMethod,
         'transactionId': transactionId,
@@ -91,7 +99,7 @@ class RentService {
 
   Future<void> deleteRentPayment(String token, String tenancyId, String paymentId) async {
     final response = await http.delete(
-      Uri.parse('$baseUrl/tenancies/$tenancyId/rent-payments/$paymentId'),
+      Uri.parse('$baseUrl/rent/$paymentId'),
       headers: {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',

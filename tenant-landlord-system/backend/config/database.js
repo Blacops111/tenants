@@ -22,7 +22,7 @@ const connectDB = async () => {
     console.log('Database connected successfully');
     
     // Sync all models
-    await sequelize.sync({ alter: process.env.NODE_ENV === 'development' });
+    await sequelize.sync();
     console.log('Database synchronized');
   } catch (error) {
     console.error('Database connection error:', error);

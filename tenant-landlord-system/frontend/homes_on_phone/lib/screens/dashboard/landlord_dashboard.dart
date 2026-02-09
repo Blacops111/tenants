@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../property/property_list_screen.dart';
+import '../tenancy/tenancy_list_screen.dart';
+import '../rent/rent_list_screen.dart';
+import '../reports/system_reports_screen.dart';
 
 class LandlordDashboard extends StatelessWidget {
   const LandlordDashboard({super.key});
@@ -45,9 +49,11 @@ class LandlordDashboard extends StatelessWidget {
                     Icons.home,
                     Colors.blue,
                     () {
-                      // Navigate to properties
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Properties feature coming soon!')),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PropertyListScreen(),
+                        ),
                       );
                     },
                   ),
@@ -57,9 +63,11 @@ class LandlordDashboard extends StatelessWidget {
                     Icons.people,
                     Colors.green,
                     () {
-                      // Navigate to tenants
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Tenants feature coming soon!')),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const TenancyListScreen(),
+                        ),
                       );
                     },
                   ),
@@ -69,9 +77,11 @@ class LandlordDashboard extends StatelessWidget {
                     Icons.payment,
                     Colors.orange,
                     () {
-                      // Navigate to payments
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Payments feature coming soon!')),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const RentListScreen(tenancyId: ''),
+                        ),
                       );
                     },
                   ),
@@ -81,9 +91,11 @@ class LandlordDashboard extends StatelessWidget {
                     Icons.analytics,
                     Colors.purple,
                     () {
-                      // Navigate to reports
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Reports feature coming soon!')),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const SystemReportsScreen(),
+                        ),
                       );
                     },
                   ),

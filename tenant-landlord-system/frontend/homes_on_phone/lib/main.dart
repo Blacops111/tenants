@@ -9,6 +9,7 @@ import 'providers/property_provider.dart';
 import 'providers/rent_provider.dart';
 import 'providers/tenancy_provider.dart';
 import 'providers/unit_provider.dart';
+import 'providers/user_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +25,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => RentProvider()),
         ChangeNotifierProvider(create: (_) => TenancyProvider()),
         ChangeNotifierProvider(create: (_) => UnitProvider()),
+        ChangeNotifierProvider(create: (_) => UserProvider()),
       ],
       child: const HomesOnPhoneApp(),
     ),

@@ -1,5 +1,5 @@
 const propertyService = require('../services/propertyService');
-const logger = require('../utils/logger');
+const { logger } = require('../utils/logger');
 
 class PropertyController {
   async getProperties(req, res) {

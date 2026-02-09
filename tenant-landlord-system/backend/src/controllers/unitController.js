@@ -1,5 +1,5 @@
 const unitService = require('../services/unitService');
-const logger = require('../utils/logger');
+const { logger } = require('../utils/logger');
 
 class UnitController {
   async getUnits(req, res) {

@@ -2,6 +2,7 @@ class TenancyModel {
   final String id;
   final String unitId;
   final String tenantId;
+  final String propertyId;
   final DateTime startDate;
   final DateTime? endDate;
   final double rentAmount;
@@ -13,6 +14,7 @@ class TenancyModel {
     required this.id,
     required this.unitId,
     required this.tenantId,
+    required this.propertyId,
     required this.startDate,
     this.endDate,
     required this.rentAmount,
@@ -26,6 +28,7 @@ class TenancyModel {
       id: json['_id'] ?? json['id'],
       unitId: json['unitId'],
       tenantId: json['tenantId'],
+      propertyId: json['propertyId'],
       startDate: DateTime.parse(json['startDate']),
       endDate: json['endDate'] != null ? DateTime.parse(json['endDate']) : null,
       rentAmount: json['rentAmount'].toDouble(),
@@ -40,6 +43,7 @@ class TenancyModel {
       'id': id,
       'unitId': unitId,
       'tenantId': tenantId,
+      'propertyId': propertyId,
       'startDate': startDate.toIso8601String(),
       'endDate': endDate?.toIso8601String(),
       'rentAmount': rentAmount,

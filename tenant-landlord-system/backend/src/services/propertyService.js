@@ -1,26 +1,34 @@
-const Property = require('../models/Property');
-const logger = require('../utils/logger');
+const { Op } = require('sequelize');
+const models = require('../models');
+const { logger } = require('../utils/logger');
 
 class PropertyService {
   async getProperties(userId, userRole) {
     try {
-      let query = {};
+      const activeClause = { [Op.or]: [{ isActive: true }, { isActive: null }] };
+      let where = { [Op.and]: [activeClause] };
 
       if (userRole === 'Tenant') {
         // Tenants can only see properties they have tenancies in
         // This would require joining with Tenancy model, but for simplicity, return all for now
         // In a real app, you'd filter based on user's tenancies
-        query = {};
+        // keep activeClause only
       } else if (userRole === 'Landlord') {
-        query = { landlordId: userId, isActive: true };
+        where[Op.and].push({ landlordId: userId });
       } else if (userRole === 'Caretaker') {
         // Caretakers might have access to specific properties, but for now, return all
-        query = { isActive: true };
+        // keep activeClause only
       } else if (userRole === 'Admin') {
-        query = {};
+        // admins can see all, including inactive
+        where = {};
       }
 
-      const properties = await Property.find(query).populate('landlordId', 'name email');
+      const properties = await models.Property.findAll({
+        where,
+        include: [
+          { model: models.User, as: 'landlord', attributes: ['id', 'name', 'email'] }
+        ]
+      });
       return properties;
     } catch (error) {
       logger.error('Error getting properties:', error);
@@ -30,14 +38,18 @@ class PropertyService {
 
   async getProperty(propertyId, userId, userRole) {
     try {
-      const property = await Property.findById(propertyId).populate('landlordId', 'name email');
+      const property = await models.Property.findByPk(propertyId, {
+        include: [
+          { model: models.User, as: 'landlord', attributes: ['id', 'name', 'email'] }
+        ]
+      });
 
       if (!property) {
         throw new Error('Property not found');
       }
 
       // Check permissions
-      if (userRole === 'Landlord' && property.landlordId._id.toString() !== userId) {
+      if (userRole === 'Landlord' && property.landlordId.toString() !== userId) {
         throw new Error('Access denied');
       }
 
@@ -54,13 +66,12 @@ class PropertyService {
         throw new Error('Only landlords and admins can create properties');
       }
 
-      const property = new Property({
+      const property = await models.Property.create({
         ...propertyData,
         landlordId: userId,
       });
 
-      await property.save();
-      logger.info(`Property created: ${property._id} by ${userId}`);
+      logger.info(`Property created: ${property.id} by ${userId}`);
       return property;
     } catch (error) {
       logger.error('Error creating property:', error);
@@ -70,7 +81,7 @@ class PropertyService {
 
   async updateProperty(propertyId, updateData, userId, userRole) {
     try {
-      const property = await Property.findById(propertyId);
+      const property = await models.Property.findByPk(propertyId);
 
       if (!property) {
         throw new Error('Property not found');
@@ -81,14 +92,10 @@ class PropertyService {
         throw new Error('Access denied');
       }
 
-      const updatedProperty = await Property.findByIdAndUpdate(
-        propertyId,
-        { ...updateData, updatedAt: new Date() },
-        { new: true }
-      );
+      await property.update({ ...updateData, updatedAt: new Date() });
 
       logger.info(`Property updated: ${propertyId} by ${userId}`);
-      return updatedProperty;
+      return property;
     } catch (error) {
       logger.error('Error updating property:', error);
       throw error;
@@ -97,7 +104,7 @@ class PropertyService {
 
   async deleteProperty(propertyId, userId, userRole) {
     try {
-      const property = await Property.findById(propertyId);
+      const property = await models.Property.findByPk(propertyId);
 
       if (!property) {
         throw new Error('Property not found');
@@ -109,7 +116,7 @@ class PropertyService {
       }
 
       // Soft delete
-      await Property.findByIdAndUpdate(propertyId, { isActive: false, deletedAt: new Date() });
+      await property.update({ isActive: false, deletedAt: new Date() });
 
       logger.info(`Property deleted: ${propertyId} by ${userId}`);
       return { message: 'Property deleted successfully' };

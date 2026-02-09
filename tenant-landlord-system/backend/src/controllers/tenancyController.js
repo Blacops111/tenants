@@ -1,5 +1,5 @@
 const tenancyService = require('../services/tenancyService');
-const logger = require('../utils/logger');
+const { logger } = require('../utils/logger');
 
 class TenancyController {
   async getTenancies(req, res) {

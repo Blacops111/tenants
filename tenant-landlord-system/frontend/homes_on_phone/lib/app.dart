@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/dashboard_screen.dart';
 import 'screens/dashboard/landlord_dashboard.dart';
 import 'screens/dashboard/tenant_dashboard.dart';
 import 'screens/dashboard/caretaker_dashboard.dart';
+import 'screens/dashboard/admin_dashboard.dart';
 
 class HomesOnPhoneApp extends StatelessWidget {
   const HomesOnPhoneApp({super.key});
@@ -20,9 +22,11 @@ class HomesOnPhoneApp extends StatelessWidget {
       home: const AuthWrapper(),
       routes: {
         '/login': (context) => const LoginScreen(),
+        '/dashboard': (context) => const DashboardScreen(),
         '/landlord-dashboard': (context) => const LandlordDashboard(),
         '/tenant-dashboard': (context) => const TenantDashboard(),
         '/caretaker-dashboard': (context) => const CaretakerDashboard(),
+        '/admin-dashboard': (context) => const AdminDashboard(),
       },
     );
   }
@@ -51,7 +55,7 @@ class AuthWrapper extends StatelessWidget {
             case 'Caretaker':
               return const CaretakerDashboard();
             case 'Admin':
-              return const LandlordDashboard(); // Default to landlord for admin
+              return const AdminDashboard();
             default:
               return const LandlordDashboard(); // Default fallback
           }

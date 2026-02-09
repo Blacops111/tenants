@@ -1,5 +1,5 @@
 const rentService = require('../services/rentService');
-const logger = require('../utils/logger');
+const { logger } = require('../utils/logger');
 
 class RentController {
   async getRentPayments(req, res) {

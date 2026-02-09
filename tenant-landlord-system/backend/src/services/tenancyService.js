@@ -1,15 +1,19 @@
 const { Op } = require('sequelize');
 const models = require('../models');
-const logger = require('../utils/logger');
+const { logger } = require('../utils/logger');
 
 class TenancyService {
 
   async getTenancies(userId, userRole) {
     try {
-      const where = { isActive: true };
+      if (!userId || !userRole) {
+        throw new Error('Missing user context');
+      }
+      const activeClause = { [Op.or]: [{ isActive: true }, { isActive: null }] };
+      const where = { [Op.and]: [activeClause] };
 
       if (userRole === 'Tenant') {
-        where.tenantId = userId;
+        where[Op.and].push({ tenantId: userId });
       }
 
       if (userRole === 'Landlord') {
@@ -20,6 +24,9 @@ class TenancyService {
         });
 
         const propertyIds = properties.map(p => p.id);
+        if (propertyIds.length === 0) {
+          return [];
+        }
 
         // Get units under those properties
         const units = await models.Unit.findAll({
@@ -28,7 +35,10 @@ class TenancyService {
         });
 
         const unitIds = units.map(u => u.id);
-        where.unitId = { [Op.in]: unitIds };
+        if (unitIds.length === 0) {
+          return [];
+        }
+        where[Op.and].push({ unitId: { [Op.in]: unitIds } });
       }
 
       return await models.Tenancy.findAll({
@@ -37,9 +47,11 @@ class TenancyService {
           { model: models.User, as: 'tenant', attributes: ['id', 'name', 'email'] },
           {
             model: models.Unit,
+            as: 'unit',
             include: [
               {
                 model: models.Property,
+                as: 'property',
                 attributes: ['id', 'name', 'address']
               }
             ]
@@ -59,9 +71,11 @@ class TenancyService {
           { model: models.User, as: 'tenant', attributes: ['id', 'name', 'email'] },
           {
             model: models.Unit,
+            as: 'unit',
             include: [
               {
                 model: models.Property,
+                as: 'property',
                 attributes: ['id', 'name', 'address', 'landlordId']
               }
             ]

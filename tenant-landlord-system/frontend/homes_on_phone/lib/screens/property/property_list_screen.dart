@@ -4,6 +4,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/property_service.dart';
 import '../../models/property_model.dart';
 import 'property_detail_screen.dart';
+import 'property_create_screen.dart';
 
 class PropertyListScreen extends StatefulWidget {
   const PropertyListScreen({super.key});
@@ -75,8 +76,16 @@ class _PropertyListScreenState extends State<PropertyListScreen> {
                   },
                 ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          
+        onPressed: () async {
+          final created = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const PropertyCreateScreen(),
+            ),
+          );
+          if (created == true) {
+            _loadProperties();
+          }
         },
         child: const Icon(Icons.add),
       ),

@@ -38,6 +38,8 @@ app.use('/api/v1/units', require('./routes/unit'));
 app.use('/api/v1/tenancies', require('./routes/tenancy'));
 app.use('/api/v1/rent', require('./routes/rent'));
 app.use('/api/v1/issues', require('./routes/issue'));
+app.use('/api/v1/buildings', require('./routes/building'));
+app.use('/api/v1/building-units', require('./routes/buildingUnit'));
 
 // Health check
 app.get('/health', (req, res) => {

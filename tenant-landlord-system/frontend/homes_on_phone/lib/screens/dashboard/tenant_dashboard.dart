@@ -1,13 +1,68 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/tenancy_provider.dart';
+import '../../models/tenancy_model.dart';
+import '../unit/unit_list_screen.dart';
+import '../rent/rent_list_screen.dart';
+import '../issue/issue_list_screen.dart';
+import '../auth/profile_screen.dart';
 
-class TenantDashboard extends StatelessWidget {
+class TenantDashboard extends StatefulWidget {
   const TenantDashboard({super.key});
+
+  @override
+  State<TenantDashboard> createState() => _TenantDashboardState();
+}
+
+class _TenantDashboardState extends State<TenantDashboard> {
+  TenancyModel? _tenancy;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTenancy();
+  }
+
+  Future<void> _loadTenancy() async {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final tenancyProvider = Provider.of<TenancyProvider>(context, listen: false);
+
+    try {
+      await tenancyProvider.fetchTenancies(authProvider.token!);
+      final tenancies = tenancyProvider.tenancies;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _tenancy = tenancies.isNotEmpty ? tenancies.first : null;
+            _isLoading = false;
+          });
+        }
+      });
+    } catch (e) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error loading tenancy: $e')),
+          );
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
+
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -45,10 +100,18 @@ class TenantDashboard extends StatelessWidget {
                     Icons.home,
                     Colors.blue,
                     () {
-                      // Navigate to unit details
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Unit details coming soon!')),
-                      );
+                      if (_tenancy != null) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => UnitListScreen(propertyId: _tenancy!.propertyId),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('No active tenancy found. Please contact your landlord.')),
+                        );
+                      }
                     },
                   ),
                   _buildActionCard(
@@ -57,10 +120,18 @@ class TenantDashboard extends StatelessWidget {
                     Icons.payment,
                     Colors.green,
                     () {
-                      // Navigate to rent payment
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Rent payment coming soon!')),
-                      );
+                      if (_tenancy != null) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => RentListScreen(tenancyId: _tenancy!.id),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('No active tenancy found. Please contact your landlord.')),
+                        );
+                      }
                     },
                   ),
                   _buildActionCard(
@@ -69,10 +140,18 @@ class TenantDashboard extends StatelessWidget {
                     Icons.report_problem,
                     Colors.orange,
                     () {
-                      // Navigate to report issue
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Report issue coming soon!')),
-                      );
+                      if (_tenancy != null) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => IssueListScreen(propertyId: _tenancy!.propertyId),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('No active tenancy found. Please contact your landlord.')),
+                        );
+                      }
                     },
                   ),
                   _buildActionCard(
@@ -81,9 +160,11 @@ class TenantDashboard extends StatelessWidget {
                     Icons.person,
                     Colors.purple,
                     () {
-                      // Navigate to profile
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Profile coming soon!')),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ProfileScreen(),
+                        ),
                       );
                     },
                   ),
